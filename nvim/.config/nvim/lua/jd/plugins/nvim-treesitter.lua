@@ -33,7 +33,10 @@ return {
                 "go",
                 "gomod",
                 "gowork",
-                "gosum"
+                "gosum",
+                "markdown",
+                "markdown_inline",
+                "yaml"
             },
             auto_install = true,
             highlight = {
