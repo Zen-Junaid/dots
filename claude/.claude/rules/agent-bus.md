@@ -1,10 +1,8 @@
-# Global Agent Instructions
-
-## Cross-Session & Multi-Agent Communication (`agent-bus`)
+# Cross-Session & Multi-Agent Communication (`agent-bus`)
 
 When working across multiple repositories or terminal sessions simultaneously, use `agent-bus` to communicate, share schemas/contracts, and coordinate changes with peer agents without manual copy-pasting.
 
-### Core Commands
+## Core Commands
 
 1. **Check Incoming Messages (Inbox)**
    Check for messages, contracts, or requests from other repository agents:
