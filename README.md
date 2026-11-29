@@ -9,7 +9,7 @@ This repository contains only the CLI and terminal-based tools that I take with 
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
 - **Btop** (`btop/`)
-- **Bin / Scripts** (`bin/`) - Cross-session agent messaging (`agent-bus`)
+- **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging) and `tmux-smart` (smart session attach/spawn)
 - **Claude Code** (`claude/`) - Multi-agent coordination instructions (as a rules file, safe to combine with another Claude config)
 
 ## Installation
@@ -39,5 +39,14 @@ If another repo also adds files to `~/.claude/rules`, create the folder first (`
 - **tmux** with [tpm](https://github.com/tmux-plugins/tpm) cloned to `~/.tmux/plugins/tpm`, and [gitmux](https://github.com/arl/gitmux) in `~/go/bin` for the status bar
 
 Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secrets in `~/.zshenv.local`; neither is tracked.
+
+### Smart Tmux Sessions (`tmux-smart`)
+
+`bin/.local/bin/tmux-smart` manages tmux sessions cleanly across terminal windows:
+- Reconnects to the first unattached tmux session if one exists.
+- If all sessions are currently attached (or none exist), starts a fresh session.
+- Pass an optional session name (`tmux-smart <name>`) to attach or create a named project session.
+- **Arch Linux**: Launched directly via Hyprland keybind (`alacritty -e tmux-smart`).
+- **WSL / Windows Terminal**: Put `exec tmux-smart` inside `~/.zshrc.local` so every new tab automatically connects to an available session or creates its own.
 
 *(Note: My complete Arch Linux desktop setup, including Wayland, Hyprland, and system scripts, is maintained in a separate private repository where this `dots` repo is pulled in as a submodule).*

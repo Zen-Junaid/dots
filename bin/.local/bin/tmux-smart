@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# tmux-smart - Smart session manager for tmux
+#
+# Behavior:
+# 1. If already inside a tmux session or non-interactive terminal, do nothing / pass through.
+# 2. If arguments are passed:
+#    - If a session name is given ($1 not starting with -), attach to or create it (-A -s "$1").
+#    - Otherwise forward arguments directly to `tmux new-session "$@"`.
+# 3. If no arguments are passed:
+#    - Attaches to the first unattached tmux session if one exists.
+#    - If all sessions are currently attached, creates a fresh session.
+#    - If no sessions exist at all, creates an initial "default" session.
+
+set -euo pipefail
+
+# Avoid nesting inside an existing tmux session
+if [[ -n "${TMUX:-}" ]]; then
+    exit 0
+fi
+
+# Fallback to default shell if tmux is not installed
+if ! command -v tmux >/dev/null 2>&1; then
+    exec "${SHELL:-/bin/bash}"
+fi
+
+# Forward custom arguments or named session
+if [[ $# -gt 0 ]]; then
+    if [[ "$1" != -* ]]; then
+        exec tmux new-session -A -s "$1"
+    else
+        exec tmux new-session "$@"
+    fi
+fi
+
+# Look for an unattached session
+UNATTACHED=$(tmux list-sessions -F "#{session_name} #{session_attached}" 2>/dev/null | awk '$2 == 0 { print $1; exit }' || true)
+
+if [[ -n "$UNATTACHED" ]]; then
+    exec tmux attach-session -t "$UNATTACHED"
+fi
+
+# If no sessions exist at all, start the first one named "default"
+if ! tmux has-session 2>/dev/null; then
+    exec tmux new-session -s default
+fi
+
+# Otherwise all sessions are currently attached: spawn a fresh session
+exec tmux new-session
