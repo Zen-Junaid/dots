@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""
+agent-bus: Lightweight, zero-dependency inter-agent communication tool
+for multi-repository / multi-session CLI workflows.
+"""
+
+import sys
+import os
+import json
+import argparse
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+BASE_DIR = Path("/tmp/agent-bus")
+
+def get_active_channel(custom_channel=None):
+    if custom_channel:
+        return custom_channel
+    env_channel = os.getenv("AGENT_BUS_CHANNEL")
+    if env_channel:
+        return env_channel
+    channel_file = BASE_DIR / "current_channel"
+    if channel_file.exists():
+        try:
+            return channel_file.read_text().strip() or "default"
+        except Exception:
+            pass
+    return "default"
+
+def set_active_channel(channel_name):
+    BASE_DIR.mkdir(parents=True, exist_ok=True)
+    channel_file = BASE_DIR / "current_channel"
+    channel_file.write_text(channel_name.strip())
+
+def resolve_agent_name(custom_name=None):
+    if custom_name:
+        return custom_name
+    env_name = os.getenv("AGENT_BUS_NAME")
+    if env_name:
+        return env_name
+    
+    # Try git repo root directory name
+    try:
+        res = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            timeout=1
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return Path(res.stdout.strip()).name
+    except Exception:
+        pass
+
+    # Try tmux window name
+    if os.getenv("TMUX"):
+        try:
+            res = subprocess.run(
+                ["tmux", "display-message", "-p", "#W"],
+                capture_output=True,
+                text=True,
+                timeout=1
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                return res.stdout.strip()
+        except Exception:
+            pass
+
+    # Fallback to current working directory name
+    return Path(os.getcwd()).name
+
+def notify_tmux(sender, recipient, message):
+    try:
+        res = subprocess.run(["tmux", "has-session"], capture_output=True, timeout=1)
+        if res.returncode != 0:
+            return
+        short_msg = (message[:75] + '...') if len(message) > 75 else message
+        clean_msg = f"📬 [agent-bus] {sender} ➔ {recipient}: {short_msg}"
+        subprocess.run(["tmux", "display-message", clean_msg], capture_output=True, timeout=1)
+    except Exception:
+        pass
+
+def cmd_send(args):
+    channel = get_active_channel(args.channel)
+    sender = resolve_agent_name(args.sender)
+    recipient = args.recipient
+    message = " ".join(args.message).strip()
+
+    if not message:
+        print("Error: Message body cannot be empty.", file=sys.stderr)
+        sys.exit(1)
+
+    channel_dir = BASE_DIR / channel
+    inbox_dir = channel_dir / "inbox"
+    inbox_dir.mkdir(parents=True, exist_ok=True)
+
+    record = {
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "from": sender,
+        "to": recipient,
+        "message": message,
+        "read": False
+    }
+
+    # Append to recipient's inbox
+    recipient_file = inbox_dir / f"{recipient}.jsonl"
+    with open(recipient_file, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record) + "\n")
+
+    # Append to shared history log
+    history_file = channel_dir / "history.log"
+    with open(history_file, "a", encoding="utf-8") as f:
+        f.write(f"[{record['timestamp']}] [{sender} -> {recipient}]: {message}\n")
+
+    notify_tmux(sender, recipient, message)
+    print(f"✓ Message delivered to [{recipient}] on channel [{channel}]")
+
+def cmd_broadcast(args):
+    channel = get_active_channel(args.channel)
+    sender = resolve_agent_name(args.sender)
+    message = " ".join(args.message).strip()
+
+    if not message:
+        print("Error: Message body cannot be empty.", file=sys.stderr)
+        sys.exit(1)
+
+    channel_dir = BASE_DIR / channel
+    inbox_dir = channel_dir / "inbox"
+    inbox_dir.mkdir(parents=True, exist_ok=True)
+
+    # Find known agents
+    known = {f.stem for f in inbox_dir.glob("*.jsonl")}
+    known.add(sender)
+    recipients = [a for a in known if a != sender]
+
+    if not recipients:
+        recipients = ["all"]
+
+    for r in recipients:
+        args.recipient = r
+        args.message = [message]
+        cmd_send(args)
+
+def cmd_inbox(args):
+    channel = get_active_channel(args.channel)
+    agent = resolve_agent_name(args.agent)
+    inbox_file = BASE_DIR / channel / "inbox" / f"{agent}.jsonl"
+
+    if args.clear:
+        if inbox_file.exists():
+            inbox_file.unlink()
+        print(f"✓ Cleared inbox for [{agent}] on channel [{channel}].")
+        return
+
+    if not inbox_file.exists():
+        print(f"No messages for [{agent}] in channel [{channel}].")
+        return
+
+    records = []
+    with open(inbox_file, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                try:
+                    records.append(json.loads(line))
+                except Exception:
+                    pass
+
+    display_records = records if args.all else [r for r in records if not r.get("read", False)]
+
+    if not display_records:
+        print(f"No unread messages for [{agent}] in channel [{channel}]. (Use --all to view read messages)")
+        return
+
+    print(f"=== Inbox for [{agent}] (Channel: {channel}) ===")
+    for r in display_records:
+        status_tag = "" if not r.get("read") else " [read]"
+        print(f"\n[{r['timestamp']}] From: @{r['from']}{status_tag}")
+        print(f"{r['message']}")
+    print("\n" + "=" * 40)
+
+    # Mark as read unless --peek
+    if not args.peek and not args.all:
+        for r in records:
+            r["read"] = True
+        with open(inbox_file, "w", encoding="utf-8") as f:
+            for r in records:
+                f.write(json.dumps(r) + "\n")
+
+def cmd_log(args):
+    channel = get_active_channel(args.channel)
+    history_file = BASE_DIR / channel / "history.log"
+
+    if not history_file.exists():
+        print(f"No conversation history recorded in channel [{channel}].")
+        return
+
+    lines = history_file.read_text(encoding="utf-8").splitlines()
+    if args.lines and len(lines) > args.lines:
+        lines = lines[-args.lines:]
+
+    print(f"=== Channel Log: [{channel}] ({len(lines)} messages) ===")
+    for line in lines:
+        print(line)
+
+def cmd_status(args):
+    channel = get_active_channel(args.channel)
+    current_agent = resolve_agent_name(args.agent)
+    channel_dir = BASE_DIR / channel
+    inbox_dir = channel_dir / "inbox"
+
+    print(f"Channel:         {channel}")
+    print(f"Active Identity: {current_agent}")
+    print("-" * 35)
+
+    if not inbox_dir.exists():
+        print("No active agents or messages in this channel.")
+        return
+
+    inbox_files = list(inbox_dir.glob("*.jsonl"))
+    if not inbox_files:
+        print("No active agents registered.")
+        return
+
+    print(f"{'Agent':<20} {'Unread':<8} {'Total'}")
+    for f in sorted(inbox_files):
+        agent_name = f.stem
+        total = 0
+        unread = 0
+        with open(f, "r", encoding="utf-8") as inf:
+            for line in inf:
+                line = line.strip()
+                if line:
+                    total += 1
+                    try:
+                        data = json.loads(line)
+                        if not data.get("read", False):
+                            unread += 1
+                    except Exception:
+                        pass
+        marker = " *" if agent_name == current_agent else ""
+        print(f"{agent_name + marker:<20} {unread:<8} {total}")
+
+def cmd_channel(args):
+    if args.name:
+        set_active_channel(args.name)
+        print(f"✓ Active channel set to: [{args.name}]")
+    else:
+        print(f"Current active channel: [{get_active_channel()}]")
+
+def cmd_whoami(args):
+    print(resolve_agent_name(args.agent))
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="agent-bus: Lightweight cross-agent messaging for multi-repo CLI workflows.",
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--channel", "-c", help="Target issue or channel name (overrides active channel)")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # send
+    p_send = subparsers.add_parser("send", help="Send a message to an agent session")
+    p_send.add_argument("recipient", help="Name of recipient agent / repo (e.g. backend, nginx)")
+    p_send.add_argument("message", nargs="+", help="Message body")
+    p_send.add_argument("--from", dest="sender", help="Sender name (defaults to auto-detected repo/dir name)")
+    p_send.set_defaults(func=cmd_send)
+
+    # broadcast
+    p_bcast = subparsers.add_parser("broadcast", help="Broadcast message to all known agents in channel")
+    p_bcast.add_argument("message", nargs="+", help="Message body")
+    p_bcast.add_argument("--from", dest="sender", help="Sender name")
+    p_bcast.set_defaults(func=cmd_broadcast)
+
+    # inbox
+    p_inbox = subparsers.add_parser("inbox", help="Read messages sent to this agent")
+    p_inbox.add_argument("--as", dest="agent", help="Check inbox as specific agent name")
+    p_inbox.add_argument("--peek", action="store_true", help="Do not mark messages as read")
+    p_inbox.add_argument("--all", action="store_true", help="Display all messages including already read")
+    p_inbox.add_argument("--clear", action="store_true", help="Clear this agent's inbox")
+    p_inbox.set_defaults(func=cmd_inbox)
+
+    # log
+    p_log = subparsers.add_parser("log", help="Display conversation history in the channel")
+    p_log.add_argument("-n", "--lines", type=int, default=50, help="Number of recent lines to display")
+    p_log.set_defaults(func=cmd_log)
+
+    # status
+    p_status = subparsers.add_parser("status", help="Show active channel, agents, and unread counts")
+    p_status.add_argument("--as", dest="agent", help="Identify as specific agent")
+    p_status.set_defaults(func=cmd_status)
+
+    # channel
+    p_channel = subparsers.add_parser("channel", help="Get or set the active channel / issue")
+    p_channel.add_argument("name", nargs="?", help="New channel / issue name")
+    p_channel.set_defaults(func=cmd_channel)
+
+    # whoami
+    p_who = subparsers.add_parser("whoami", help="Print detected agent identity")
+    p_who.add_argument("--as", dest="agent", help="Explicit identity override")
+    p_who.set_defaults(func=cmd_whoami)
+
+    args = parser.parse_args()
+    args.func(args)
+
+if __name__ == "__main__":
+    main()

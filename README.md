@@ -9,6 +9,8 @@ This repository contains only the CLI and terminal-based tools that I take with 
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
 - **Btop** (`btop/`)
+- **Bin / Scripts** (`bin/`) - Cross-session agent messaging (`agent-bus`)
+- **Claude Code** (`claude/`) - Multi-agent coordination instructions
 
 ## Installation
 
@@ -20,7 +22,7 @@ git clone https://github.com/junaid9pk/dots.git ~/dots
 cd ~/dots
 
 # 2. Stow the tools you want to use
-stow nvim tmux zsh alacritty btop
+stow nvim tmux zsh alacritty btop bin claude
 ```
 
 *(Note: My complete Arch Linux desktop setup, including Wayland, Hyprland, and system scripts, is maintained in a separate private repository where this `dots` repo is pulled in as a submodule).*
