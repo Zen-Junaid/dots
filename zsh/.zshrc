@@ -21,7 +21,7 @@ MODE_INDICATOR="%B%F{cyan}<%b%f"
 export EDITOR=nvim
 
 # opencode
-export PATH=/home/jd/.opencode/bin:$PATH
+export PATH="$HOME/.opencode/bin:$PATH"
 
 # System update alias
 if command -v pacman &> /dev/null; then
@@ -32,7 +32,7 @@ fi
 
 
 # Added by Antigravity CLI installer
-export PATH="/home/jd/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 # Quick launch AGY with super-memory, skills, and dotfiles context
 alias brain='cd ~/code/super-memory && agy --add-dir ~/code/skills --add-dir ~/code/dotfiles -i "load context"'
