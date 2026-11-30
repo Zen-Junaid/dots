@@ -1,0 +1,36 @@
+#!/usr/bin/env sh
+# clip-copy - copy stdin to the system clipboard on WSL, Wayland or X11
+#
+# Used by tmux (copy-command, the copy-mode `y` key, mouse-drag copy, prefix+Y)
+# and usable on its own: `echo hi | clip-copy`.
+#
+# Order matters:
+# - win32yank first on WSL: it handles UTF-8 correctly. clip.exe garbles
+#   non-ASCII text (accents, ✓, Nerd Font icons), so it is only a last resort.
+#   Same binary nvim uses for its WSL clipboard (nvim/.config/nvim/lua/jd/set.lua).
+# - wl-copy for Wayland (Arch/Hyprland), then xclip/xsel for X11.
+
+for bin in win32yank win32yank.exe; do
+    if command -v "$bin" >/dev/null 2>&1; then
+        exec "$bin" -i --crlf
+    fi
+done
+
+if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
+    exec wl-copy
+fi
+
+if command -v xclip >/dev/null 2>&1; then
+    exec xclip -selection clipboard
+fi
+
+if command -v xsel >/dev/null 2>&1; then
+    exec xsel --clipboard --input
+fi
+
+if command -v clip.exe >/dev/null 2>&1; then
+    exec clip.exe
+fi
+
+echo "clip-copy: no clipboard tool found (win32yank, wl-copy, xclip, xsel, clip.exe)" >&2
+exit 1

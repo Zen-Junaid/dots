@@ -9,7 +9,7 @@ This repository contains only the CLI and terminal-based tools that I take with 
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
 - **Btop** (`btop/`)
-- **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging) and `tmux-smart` (smart session attach/spawn)
+- **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging), `tmux-smart` (smart session attach/spawn) and `clip-copy` (stdin to system clipboard on WSL, Wayland or X11; used by tmux)
 - **Claude Code** (`claude/`) - Multi-agent coordination instructions (as a rules file, safe to combine with another Claude config)
 
 ## Installation
