@@ -6,6 +6,11 @@
 
 set -eu
 
+case ":$PATH:" in
+    *:"$HOME/.local/bin":*) ;;
+    *) PATH="$HOME/.local/bin:$PATH"; export PATH ;;
+esac
+
 if [ "${HERDR_ENV:-}" = "1" ]; then
     printf '%s\n' "Already inside Herdr; use the existing workspace." >&2
     exit 1
