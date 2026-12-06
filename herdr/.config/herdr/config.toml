@@ -1,0 +1,5 @@
+onboarding = false
+
+[keys]
+# Match the old tmux prefix (tmux used C-a too)
+prefix = "ctrl+a"

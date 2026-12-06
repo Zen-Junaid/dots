@@ -5,6 +5,7 @@ This repository contains only the CLI and terminal-based tools that I take with 
 
 ## Contents
 - **Neovim** (`nvim/`)
+- **Herdr** (`herdr/`) - Terminal multiplexer config; prefix is `Ctrl+A` to match the old tmux setup
 - **Tmux** (`tmux/`)
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
@@ -22,8 +23,11 @@ git clone https://github.com/junaid9pk/dots.git ~/dots
 cd ~/dots
 
 # 2. Stow the tools you want to use
-stow nvim tmux zsh alacritty btop bin claude
+mkdir -p ~/.config/herdr   # see note below
+stow nvim herdr tmux zsh alacritty btop bin claude
 ```
+
+Create `~/.config/herdr` before stowing `herdr`. Herdr keeps its sockets, logs and session state in that folder, so it must be a real directory with only `config.toml` linked to this repo. Otherwise stow links the whole folder and that runtime state ends up inside the repo.
 
 ### Claude Code alongside another config
 
