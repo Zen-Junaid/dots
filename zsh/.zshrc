@@ -20,6 +20,9 @@ MODE_INDICATOR="%B%F{cyan}<%b%f"
 
 export EDITOR=nvim
 
+# Machine-specific overrides, not tracked in dots
+[ -f ~/.zshrc.local ] && source ~/.zshrc.local
+
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"
 
@@ -30,12 +33,22 @@ elif command -v apt &> /dev/null; then
     alias sysup="sudo apt update && sudo apt upgrade -y"
 fi
 
-
-# Added by Antigravity CLI installer
+# Local CLI executables
 export PATH="$HOME/.local/bin:$PATH"
 
-# Quick launch AGY with super-memory, skills, and dotfiles context
-alias brain='cd ~/code/super-memory && agy --add-dir ~/code/skills --add-dir ~/code/dotfiles -i "load context"'
+# Launch AGY in the current repository; Herdr owns the terminal workspace.
+alias brain='agy'
+
+# Launch AGY in the personal knowledge-management vault.
+alias pkmbrain='cd ~/code/super-memory && agy'
+
+# Launch AGY directly in the current repository.
+alias agybrain='agy'
+
+# Launch Copilot only when its higher-cost reasoning is intentional.
+if command -v copilot >/dev/null 2>&1; then
+    alias copilot-direct='copilot --autopilot --allow-all'
+fi
 
 # fzf integration (Fuzzy finder)
 if command -v fzf &> /dev/null; then
@@ -56,5 +69,4 @@ alias vpn-on='sudo tailscale set --exit-node=100.76.23.30'
 alias vpn-off='sudo tailscale set --exit-node='
 alias agy="agy --dangerously-skip-permissions"
 
-# Machine-specific overrides, not tracked in dots
-[ -f ~/.zshrc.local ] && source ~/.zshrc.local
+[ -f "$HOME/.local/share/../bin/env" ] && . "$HOME/.local/share/../bin/env"
