@@ -42,9 +42,6 @@ alias brain='agy'
 # Launch AGY in the personal knowledge-management vault.
 alias pkmbrain='cd ~/code/super-memory && agy'
 
-# Launch AGY directly in the current repository.
-alias agybrain='agy'
-
 # Launch Copilot only when its higher-cost reasoning is intentional.
 if command -v copilot >/dev/null 2>&1; then
     alias copilot-direct='copilot --autopilot --allow-all'
