@@ -4,6 +4,12 @@ onboarding = false
 prefix = "ctrl+a"
 detach = "prefix+d"
 
+# Copy entire pane scrollback buffer to the system clipboard (matches tmux prefix+Y).
+[[keys.command]]
+key = "prefix+shift+y"
+type = "shell"
+command = '''PATH="$HOME/.local/bin:$PATH"; pane=$(herdr pane current | sed -n 's/.*"pane_id":"\([^"]*\)".*/\1/p'); [ -n "$pane" ] || exit 1; copy_cmd=$(command -v clip-copy || command -v win32yank || command -v win32yank.exe || command -v wl-copy || command -v xclip || command -v xsel || command -v clip.exe); [ -n "$copy_cmd" ] || exit 1; case "$copy_cmd" in *win32yank*) set -- -i --crlf ;; *xclip) set -- -selection clipboard ;; *xsel) set -- --clipboard --input ;; *) set -- ;; esac; herdr pane read --source recent-unwrapped --lines 1000000 "$pane" | "$copy_cmd" "$@" && herdr notification show "Copied scrollback" --body "Entire scrollback copied to clipboard"'''
+
 [theme]
 name = "nord"
 auto_switch = false

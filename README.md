@@ -10,7 +10,7 @@ This repository contains only the CLI and terminal-based tools that I take with 
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
 - **Btop** (`btop/`)
-- **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging), `herdr-smart` (Herdr session launcher), `tmux-smart` (smart tmux session attach/spawn fallback) and `clip-copy` (stdin to system clipboard on WSL, Wayland or X11; used by tmux)
+- **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging), `herdr-smart` (Herdr session launcher) and `clip-copy` (stdin to system clipboard on WSL, Wayland or X11; used by tmux)
 - **Claude Code** (`claude/`) - Multi-agent coordination instructions (as a rules file, safe to combine with another Claude config)
 
 ## Installation
@@ -62,13 +62,5 @@ Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secret
   - Reloading an already-running Herdr session requires both `herdr server reload-config` and pressing `Ctrl+A` `Shift+R` inside the attached Herdr client (or detaching with `Ctrl+A` `d` and reattaching).
 - **Windows Terminal (WSL)**: `alacritty/` is Arch-only. Set Windows Terminal's color scheme background to `#161920` (with Nord ANSI colors) and use a Nerd Font (e.g., `JetBrainsMono Nerd Font`) so the prompt arrows and Neovim icons render cleanly.
 - **Herdr toast notifications on WSL**: `herdr/.config/herdr/config.toml` sets `[ui.toast] delivery = "system"` for `swaync` over D-Bus on Arch. On WSL2 without a Linux notification daemon, `"system"` is a silent no-op (use `"terminal"` or `"herdr"` if you want popups on WSL).
-
-### Smart Tmux Sessions (`tmux-smart`) (Fallback)
-
-`bin/.local/bin/tmux-smart` manages fallback tmux sessions cleanly across terminal windows:
-- Reconnects to the first unattached tmux session if one exists.
-- If all sessions are currently attached (or none exist), starts a fresh session.
-- Pass an optional session name (`tmux-smart <name>`) to attach or create a named project session.
-- **WSL / Windows Terminal**: See the commented `tmux-smart` fallback block in `zsh/.zshrc.local.example` if Herdr is not installed.
 
 *(Note: My complete Arch Linux desktop setup, including Wayland, Hyprland, and system scripts, is maintained in a separate private repository where this `dots` repo is pulled in as a submodule).*
