@@ -20,9 +20,6 @@ MODE_INDICATOR="%B%F{cyan}<%b%f"
 
 export EDITOR=nvim
 
-# Machine-specific overrides, not tracked in dots
-[ -f ~/.zshrc.local ] && source ~/.zshrc.local
-
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"
 
@@ -66,4 +63,9 @@ alias vpn-on='sudo tailscale set --exit-node=100.76.23.30'
 alias vpn-off='sudo tailscale set --exit-node='
 alias agy="agy --dangerously-skip-permissions"
 
-[ -f "$HOME/.local/share/../bin/env" ] && . "$HOME/.local/share/../bin/env"
+# uv / uvx installer environment
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
+
+# Machine-specific overrides, not tracked in dots. Keep this last: it may
+# override anything above, and its `exec tmux-smart` needs ~/.local/bin on PATH.
+[ -f ~/.zshrc.local ] && source ~/.zshrc.local
