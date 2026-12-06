@@ -5,12 +5,12 @@ This repository contains only the CLI and terminal-based tools that I take with 
 
 ## Contents
 - **Neovim** (`nvim/`)
-- **Herdr** (`herdr/`) - Terminal multiplexer config (Dark Nord `#161920` theme, `Ctrl+A` prefix, `prefix+d` detach, system toasts)
+- **Herdr** (`herdr/`) - Terminal multiplexer config (Dark Nord `#161920` theme, `Ctrl+A` prefix, `prefix+d` detach, `prefix+shift+y` full scrollback copy, system toasts)
 - **Tmux** (`tmux/`)
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
 - **Btop** (`btop/`)
-- **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging), `herdr-smart` (Herdr session launcher) and `clip-copy` (stdin to system clipboard on WSL, Wayland or X11; used by tmux)
+- **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging), `herdr-smart` (Herdr session launcher) and `clip-copy` (stdin to system clipboard on WSL, Wayland or X11; used by Herdr and tmux)
 - **Claude Code** (`claude/`) - Multi-agent coordination instructions (as a rules file, safe to combine with another Claude config)
 
 ## Installation
@@ -27,7 +27,17 @@ mkdir -p ~/.config/herdr ~/.claude/rules ~/.local/bin   # see notes below
 stow nvim herdr tmux zsh alacritty btop bin claude
 ```
 
-Create `~/.config/herdr` (and `~/.claude/rules`, `~/.local/bin`) before stowing so runtime state and unrelated local binaries/rules stay outside the repo. If `stow` reports a conflict (for example, an existing unlinked `~/.config/herdr/config.toml`), back up or remove that plain file first, re-run `stow`, and restart/reload (`herdr server reload-config`, then `Ctrl+A` `Shift+R` inside Herdr).
+Create `~/.config/herdr` (and `~/.claude/rules`, `~/.local/bin`) before stowing so runtime state and unrelated local binaries/rules stay outside the repo. If `stow` reports a conflict (for example, an existing unlinked `~/.config/herdr/config.toml`, or `~/.local/bin/agent-bus` already linked from `~/code/skills`), back up or remove that existing target first (or skip `bin` if `agent-bus` is intentionally owned by `skills`), re-run `stow`, and restart/reload (`herdr server reload-config`, then `Ctrl+A` `Shift+R` inside Herdr).
+
+### Updating an existing machine
+
+```bash
+cd ~/dots   # or ~/code/dotfiles/dots
+git pull
+stow -R nvim herdr zsh btop claude   # add bin if ~/.local/bin/agent-bus isn't owned by skills
+exec zsh
+herdr server reload-config           # then press Ctrl+A Shift+R inside Herdr
+```
 
 ### Claude Code alongside another config
 
@@ -61,6 +71,7 @@ Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secret
   - Opening `nvim` after pulling will auto-install `gbprod/nord.nvim` via `lazy.nvim` (requires git + internet once).
   - Reloading an already-running Herdr session requires both `herdr server reload-config` and pressing `Ctrl+A` `Shift+R` inside the attached Herdr client (or detaching with `Ctrl+A` `d` and reattaching).
 - **Windows Terminal (WSL)**: `alacritty/` is Arch-only. Set Windows Terminal's color scheme background to `#161920` (with Nord ANSI colors) and use a Nerd Font (e.g., `JetBrainsMono Nerd Font`) so the prompt arrows and Neovim icons render cleanly.
+- **Herdr scrollback copy (`Ctrl+A` `Shift+Y`)**: `herdr/.config/herdr/config.toml` binds `prefix+shift+y` to copy the focused pane's full unwrapped scrollback to the system clipboard. It uses `clip-copy` if installed, or falls back directly to `win32yank` / `win32yank.exe` (UTF-8 safe, recommended on WSL), `wl-copy` (Wayland), `xclip`/`xsel` (X11), or `clip.exe`.
 - **Herdr toast notifications on WSL**: `herdr/.config/herdr/config.toml` sets `[ui.toast] delivery = "system"` for `swaync` over D-Bus on Arch. On WSL2 without a Linux notification daemon, `"system"` is a silent no-op (use `"terminal"` or `"herdr"` if you want popups on WSL).
 
 *(Note: My complete Arch Linux desktop setup, including Wayland, Hyprland, and system scripts, is maintained in a separate private repository where this `dots` repo is pulled in as a submodule).*
