@@ -1,0 +1,19 @@
+#!/bin/sh
+# herdr-smart - Smart session launcher for Herdr
+#
+# Prevents nested Herdr sessions, clears inherited TMUX state, and launches
+# or attaches to the configured Herdr session (default: "default").
+
+set -eu
+
+if [ "${HERDR_ENV:-}" = "1" ]; then
+    printf '%s\n' "Already inside Herdr; use the existing workspace." >&2
+    exit 1
+fi
+
+if ! command -v herdr >/dev/null 2>&1; then
+    exec "${SHELL:-/bin/bash}"
+fi
+
+unset TMUX
+exec herdr --session "${HERDR_SESSION_NAME:-default}" "$@"
