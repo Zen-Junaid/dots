@@ -1,5 +1,18 @@
 onboarding = false
-
+# Keep Herdr's core navigation familiar with the existing tmux setup.
 [keys]
-# Match the old tmux prefix (tmux used C-a too)
 prefix = "ctrl+a"
+detach = "prefix+d"
+
+[theme]
+name = "nord"
+auto_switch = false
+
+[theme.custom]
+sidebar_bg = "#12141a"
+panel_bg = "#161920"
+active_row_bg = "#1d212a"
+selection_bg = "#262b36"
+
+[ui.toast]
+delivery = "system"
