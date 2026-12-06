@@ -5,7 +5,7 @@ This repository contains only the CLI and terminal-based tools that I take with 
 
 ## Contents
 - **Neovim** (`nvim/`)
-- **Herdr** (`herdr/`) - Terminal multiplexer config; prefix is `Ctrl+A` to match the old tmux setup
+- **Herdr** (`herdr/`) - Terminal multiplexer config (Dark Nord `#161920` theme, `Ctrl+A` prefix, `prefix+d` detach, system toasts)
 - **Tmux** (`tmux/`)
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
@@ -23,11 +23,11 @@ git clone https://github.com/junaid9pk/dots.git ~/dots
 cd ~/dots
 
 # 2. Stow the tools you want to use
-mkdir -p ~/.config/herdr   # see note below
+mkdir -p ~/.config/herdr ~/.claude/rules ~/.local/bin   # see notes below
 stow nvim herdr tmux zsh alacritty btop bin claude
 ```
 
-Create `~/.config/herdr` before stowing `herdr`. Herdr keeps its sockets, logs and session state in that folder, so it must be a real directory with only `config.toml` linked to this repo. Otherwise stow links the whole folder and that runtime state ends up inside the repo.
+Create `~/.config/herdr` (and `~/.claude/rules`, `~/.local/bin`) before stowing so runtime state and unrelated local binaries/rules stay outside the repo. If `stow` reports a conflict (for example, an existing unlinked `~/.config/herdr/config.toml`), back up or remove that plain file first, re-run `stow`, and restart/reload (`herdr server reload-config`, then `Ctrl+A` `Shift+R` inside Herdr).
 
 ### Claude Code alongside another config
 
@@ -52,6 +52,16 @@ Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secret
 - Attaches to or creates the session named by `$HERDR_SESSION_NAME` (default: `default`).
 - **Arch Linux**: Launched via Hyprland keybind (`SUPER+Return`).
 - **WSL / Windows Terminal**: Add the `herdr-smart` block from `zsh/.zshrc.local.example` to `~/.zshrc.local` so every new tab enters Herdr automatically.
+
+### Theme & WSL Sync Notes (Dark Nord)
+
+- **Shared palette**: `herdr`, `nvim` (`gbprod/nord.nvim` + `lualine` `auto`), `alacritty`, and `btop` (`nord.theme`, `theme_background = false`) all use Nord Frost accents with a deeper `#161920` Polar Night background.
+- **Zsh vi-mode prompt**: The left `robbyrussell` arrow itself indicates mode (`➜` green/red in insert mode, `❮` cyan in normal mode), with `RPS1` cleared. Reload with `exec zsh`.
+- **First launch on a synced machine**:
+  - Opening `nvim` after pulling will auto-install `gbprod/nord.nvim` via `lazy.nvim` (requires git + internet once).
+  - Reloading an already-running Herdr session requires both `herdr server reload-config` and pressing `Ctrl+A` `Shift+R` inside the attached Herdr client (or detaching with `Ctrl+A` `d` and reattaching).
+- **Windows Terminal (WSL)**: `alacritty/` is Arch-only. Set Windows Terminal's color scheme background to `#161920` (with Nord ANSI colors) and use a Nerd Font (e.g., `JetBrainsMono Nerd Font`) so the prompt arrows and Neovim icons render cleanly.
+- **Herdr toast notifications on WSL**: `herdr/.config/herdr/config.toml` sets `[ui.toast] delivery = "system"` for `swaync` over D-Bus on Arch. On WSL2 without a Linux notification daemon, `"system"` is a silent no-op (use `"terminal"` or `"herdr"` if you want popups on WSL).
 
 ### Smart Tmux Sessions (`tmux-smart`) (Fallback)
 
