@@ -22,7 +22,8 @@ return {
                 "css-lsp",
                 "tailwindcss-language-server",
                 "emmet-language-server",
-                "omnisharp",
+                -- Pin v1.39.15 until mason-registry updates v2.0.0 asset filenames (dropped -net6.0 suffix)
+                { "omnisharp", version = "v1.39.15" },
                 "intelephense",
                 "lua-language-server",
                 "clangd",
