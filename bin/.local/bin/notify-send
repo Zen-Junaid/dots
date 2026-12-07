@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# notify-send shim: on WSL, show a native Windows toast via PowerShell
+# (there is no Linux notification daemon); elsewhere, defer to the real
+# notify-send. Lets Herdr's `[ui.toast] delivery = "system"` work on both.
+
+is_wsl() { [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; }
+
+if ! is_wsl; then
+    self=$(readlink -f "$0")
+    while IFS= read -r candidate; do
+        [[ "$(readlink -f "$candidate")" == "$self" ]] && continue
+        exec "$candidate" "$@"
+    done < <(type -ap notify-send)
+    echo "notify-send: no real notify-send found" >&2
+    exit 1
+fi
+
+# Collect positional args (SUMMARY [BODY]); skip options and their values.
+positional=()
+while (($#)); do
+    case "$1" in
+        --) shift; positional+=("$@"); break ;;
+        -u|-t|-a|-i|-c|-h|-A|-r|--urgency|--expire-time|--app-name|--icon|--category|--hint|--action|--replace-id)
+            shift 2 || shift ;;
+        -*) shift ;;
+        *) positional+=("$1"); shift ;;
+    esac
+done
+
+title=${positional[0]:-Notification}
+body=${positional[1]:-}
+
+ps=$(command -v powershell.exe || echo /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe)
+[[ -x "$ps" ]] || { echo "notify-send: powershell.exe not found" >&2; exit 1; }
+
+# Pass text as base64 so no quoting/injection issues reach PowerShell.
+b64() { printf '%s' "$1" | base64 -w0; }
+script=$(cat <<EOF
+\$d = { param(\$s) [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\$s)) }
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+\$x = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+\$t = \$x.GetElementsByTagName('text')
+\$t.Item(0).AppendChild(\$x.CreateTextNode((& \$d '$(b64 "$title")'))) | Out-Null
+\$t.Item(1).AppendChild(\$x.CreateTextNode((& \$d '$(b64 "$body")'))) | Out-Null
+\$aumid = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier(\$aumid).Show([Windows.UI.Notifications.ToastNotification]::new(\$x))
+EOF
+)
+
+encoded=$(printf '%s' "$script" | iconv -f utf-8 -t utf-16le | base64 -w0)
+# Detach so callers (Herdr) aren't blocked by PowerShell startup.
+setsid "$ps" -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand "$encoded" >/dev/null 2>&1 < /dev/null &
+exit 0
