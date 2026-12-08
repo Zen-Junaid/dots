@@ -11,6 +11,19 @@ export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
+# Herdr: WSL-only config overrides (skip on Arch). The shared config (stowed at
+# ~/.config/herdr/config.toml) uses `delivery = "system"` for swaync on Arch;
+# WSL has no notification daemon, so derive an untracked copy with in-app
+# toasts and point Herdr at it. Regenerated each shell so shared config changes
+# still flow through. Restart Herdr (`herdr server stop`) after first adding.
+# For agent sounds also install an mp3 player: sudo apt install mpg123
+_herdr_shared="$HOME/.config/herdr/config.toml"
+if [[ -r "$_herdr_shared" ]]; then
+  export HERDR_CONFIG_PATH="$HOME/.config/herdr/config.wsl.toml"
+  sed 's/^delivery = "system"$/delivery = "herdr"/' "$_herdr_shared" > "$HERDR_CONFIG_PATH"
+fi
+unset _herdr_shared
+
 # Start Herdr by default via herdr-smart (bin/.local/bin/herdr-smart).
 # Used on the work laptop (WSL2 + Windows Terminal) for parity with the home
 # Arch desktop (where Hyprland's Super+Return launches herdr-smart.sh).
