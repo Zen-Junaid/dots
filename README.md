@@ -5,7 +5,7 @@ This repository contains only the CLI and terminal-based tools that I take with 
 
 ## Contents
 - **Neovim** (`nvim/`)
-- **Herdr** (`herdr/`) - Terminal multiplexer config (Dark Nord `#161920` theme, `Ctrl+A` prefix, `prefix+d` detach, `prefix+shift+y` full scrollback copy, system toasts)
+- **Herdr** (`herdr/`) - Terminal multiplexer config (Dark Nord `#161920` theme, `Ctrl+A` prefix, `prefix+d` detach, `prefix+shift+y` full scrollback copy, system toasts; in-app toasts on WSL)
 - **Tmux** (`tmux/`)
 - **Zsh** (`zsh/`)
 - **Alacritty** (`alacritty/`)
@@ -72,6 +72,6 @@ Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secret
   - Reloading an already-running Herdr session requires both `herdr server reload-config` and pressing `Ctrl+A` `Shift+R` inside the attached Herdr client (or detaching with `Ctrl+A` `d` and reattaching).
 - **Windows Terminal (WSL)**: `alacritty/` is Arch-only. Set Windows Terminal's color scheme background to `#161920` (with Nord ANSI colors) and use a Nerd Font (e.g., `JetBrainsMono Nerd Font`) so the prompt arrows and Neovim icons render cleanly.
 - **Herdr scrollback copy (`Ctrl+A` `Shift+Y`)**: `herdr/.config/herdr/config.toml` binds `prefix+shift+y` to copy the focused pane's full unwrapped scrollback to the system clipboard. It uses `clip-copy` if installed, or falls back directly to `win32yank` / `win32yank.exe` (UTF-8 safe, recommended on WSL), `wl-copy` (Wayland), `xclip`/`xsel` (X11), or `clip.exe`.
-- **Herdr toast notifications on WSL**: `herdr/.config/herdr/config.toml` sets `[ui.toast] delivery = "system"`, which makes Herdr run `notify-send`. On Arch that reaches `swaync`; on WSL2 (no Linux notification daemon) the `bin/.local/bin/notify-send` shim shows a native Windows toast via `powershell.exe` instead. Off WSL the shim just execs the real `notify-send`, so it is safe to stow everywhere. Test with `notify-send "Title" "Body"`.
+- **Herdr toasts & sounds on WSL**: the shared `herdr/.config/herdr/config.toml` sets `[ui.toast] delivery = "system"` (Herdr runs `notify-send`, which reaches `swaync` on Arch). WSL2 has no Linux notification daemon, so the `.zshrc.local` block from `zsh/.zshrc.local.example` generates an untracked `~/.config/herdr/config.wsl.toml` (the shared config with `delivery = "herdr"` for in-app toasts) on each shell start and points `HERDR_CONFIG_PATH` at it; restart Herdr (`herdr server stop`, then a new tab) after first adding it. Agent done/needs-input sounds need an mp3 player: `sudo apt install mpg123` (it plays through WSLg's PulseAudio server; failures show in `~/.config/herdr/herdr-client.log`).
 
 *(Note: My complete Arch Linux desktop setup, including Wayland, Hyprland, and system scripts, is maintained in a separate private repository where this `dots` repo is pulled in as a submodule).*
